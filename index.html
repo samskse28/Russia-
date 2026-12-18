@@ -3,21 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Пандора — исследование</title>
-  <link rel="stylesheet" href="style.css">
-  <script type="importmap">
-    {
-      "imports": {
-        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js"
-      }
-    }
-  </script>
+  <title>Пандора — версия 2.0</title>
+  <link rel="stylesheet" href="./style.css">
 </head>
 <body>
   <div id="game"></div>
   <div id="hud">
     <header class="topbar">
-      <div class="brand">ПАНДОРА<small>ПОЛЕВОЙ ЖУРНАЛ</small></div>
+      <div class="brand">ПАНДОРА<small>ИССЛЕДОВАНИЕ · ВЕРСИЯ 2.0</small></div>
       <div class="meters">
         <div class="meter"><span>ЗДОРОВЬЕ</span><strong id="health">100</strong></div>
         <div class="meter"><span>ЭНЕРГИЯ</span><strong id="energy">100</strong></div>
@@ -25,43 +18,44 @@
     </header>
 <section class="panel quest">
   <div class="eyebrow">ЗАДАНИЕ · 01</div>
-  <div class="quest-title">Исследуйте лес и соберите 3 светящихся семени</div>
+  <div class="quest-title">Найди светящиеся семена</div>
   <div class="progress"><div id="progressBar"></div></div>
   <div class="small-line" id="progressText">Семена: 0 / 3</div>
 </section>
 
 <section class="panel inventory" id="inventory">
   <div class="eyebrow">ИНВЕНТАРЬ</div>
-  <div class="item"><span>✦</span> Светящиеся семена <b id="seedCount">0</b></div>
-  <div class="item"><span>◈</span> Лесные ягоды <b id="berryCount">0</b></div>
-  <div class="item"><span>◉</span> Икран <b id="ikranStatus">Не оседлан</b></div>
-  <div class="small-line">Нажмите <kbd>I</kbd>, чтобы скрыть</div>
+  <div class="item"><span>✦</span> Семена <b id="seedCount">0</b></div>
+  <div class="item"><span>◈</span> Ягоды <b id="berryCount">0</b></div>
+  <div class="item"><span>◉</span> Икран <b id="ikranStatus">Рядом нет</b></div>
+  <div class="small-line">Нажми <kbd>I</kbd>, чтобы скрыть</div>
 </section>
 
 <div id="crosshair">+</div>
 <div id="message"></div>
 
 <div class="controls">
-  <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> движение</span>
+  <span><kbd>WASD</kbd> движение</span>
   <span><kbd>МЫШЬ</kbd> обзор</span>
-  <span><kbd>ПРОБЕЛ</kbd> прыжок / вверх</span>
   <span><kbd>E</kbd> собрать</span>
-  <span><kbd>F</kbd> оседлать</span>
-  <span><kbd>SHIFT</kbd> бег / ускорение</span>
+  <span><kbd>F</kbd> оседлать икрана</span>
+  <span><kbd>ПРОБЕЛ</kbd> прыжок / вверх</span>
   <span><kbd>CTRL</kbd> вниз</span>
+  <span><kbd>SHIFT</kbd> бег / ускорение</span>
   <span><kbd>I</kbd> инвентарь</span>
 </div>
 
   </div>
   <div id="startScreen">
     <div class="start-card">
-      <div class="eyebrow">ПОЛЕВОЙ ЭКСПЕДИЦИОННЫЙ ЖУРНАЛ</div>
+      <div class="eyebrow">ПОЛЕВОЙ ЭКСПЕДИЦИОННЫЙ ЖУРНАЛ · V2.0</div>
       <h1>Зов <span>Пандоры</span></h1>
-      <p>Исследуйте ночной лес, собирайте ресурсы, встречайте животных и оседлайте икрана.</p>
-      <button id="startButton">НАЧАТЬ ИССЛЕДОВАНИЕ</button>
-      <small>WASD — движение · мышь — обзор · F — оседлать икрана</small>
+      <p>Исследуй ночной лес, собирай ресурсы и найди икрана.</p>
+      <button id="startButton">НАЧАТЬ ИГРУ</button>
+      <small>Для игры понадобится интернет-соединение.</small>
     </div>
   </div>
-  <script type="module" src="game.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.min.js"></script>
+  <script src="./game.js"></script>
 </body>
 </html>
