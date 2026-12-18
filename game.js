@@ -104,6 +104,119 @@ function addResource(kind, x, z) {
   scene.add(light);
   resources.push({ kind, mesh, light, phase: Math.random() * 6 });
 }
+function addCreature(type, x, z, color) {
+  const creature = new THREE.Group();
+  creature.position.set(x, 0, z);
+
+  const skin = new THREE.MeshStandardMaterial({
+    color,
+    roughness: 0.8,
+    flatShading: true
+  });
+  const dark = new THREE.MeshStandardMaterial({
+    color: 0x14252a,
+    roughness: 0.9,
+    flatShading: true
+  });
+
+  if (type === 'ikran') {
+    // Тело, голова и хвост
+    const body = new THREE.Mesh(new THREE.IcosahedronGeometry(0.75, 0), skin);
+    body.scale.set(1.45, 0.62, 0.72);
+    body.position.y = 2.4;
+    creature.add(body);
+
+    const head = new THREE.Mesh(new THREE.ConeGeometry(0.35, 1.05, 5), skin);
+    head.rotation.x = Math.PI / 2;
+    head.position.set(1.25, 2.58, 0);
+    creature.add(head);
+
+    const tail = new THREE.Mesh(new THREE.ConeGeometry(0.22, 1.7, 4), dark);
+    tail.rotation.x = -Math.PI / 2;
+    tail.position.set(-1.35, 2.38, 0);
+    creature.add(tail);
+
+    // Длинные крылья из треугольных сегментов
+    const wings = [];
+    for (const side of [-1, 1]) {
+      const wing = new THREE.Group();
+      wing.position.set(0, 2.55, side * 0.35);
+
+      const spar = new THREE.Mesh(
+        new THREE.BoxGeometry(0.16, 0.12, 2.3),
+        dark
+      );
+      spar.position.z = side * 1.05;
+      wing.add(spar);
+
+      const membrane = new THREE.Mesh(
+        new THREE.BufferGeometry(),
+        skin
+      );
+      const vertices = new Float32Array([
+        0, 0, 0,
+        1.45, 0.05, side * 2.1,
+        -0.5, 0, side * 1.05,
+        -0.5, 0, side * 1.05,
+        1.45, 0.05, side * 2.1,
+        -1.25, -0.05, side * 2.65
+      ]);
+      membrane.geometry.setAttribute('position', new THREE.BufferAttribute(vertices, 3));
+      membrane.geometry.computeVertexNormals();
+      wing.add(membrane);
+
+      creature.add(wing);
+      wings.push(wing);
+    }
+
+    creature.userData.wings = wings;
+    creature.userData.isIkran = true;
+  } else {
+    // Простое лесное животное: тело, голова и четыре ноги
+    const body = new THREE.Mesh(new THREE.IcosahedronGeometry(0.7, 0), skin);
+    body.scale.set(1.2, 0.75, 0.7);
+    body.position.y = 1.05;
+    creature.add(body);
+
+    const head = new THREE.Mesh(new THREE.IcosahedronGeometry(0.35, 0), skin);
+    head.position.set(0.95, 1.35, 0);
+    creature.add(head);
+
+    for (const side of [-1, 1]) {
+      for (const front of [-1, 1]) {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.72, 0.16), dark);
+        leg.position.set(front * 0.48, 0.4, side * 0.34);
+        creature.add(leg);
+      }
+    }
+  }
+
+  creature.traverse(object => {
+    if (object.isMesh) {
+      object.castShadow = true;
+      object.receiveShadow = true;
+    }
+  });
+
+  scene.add(creature);
+  creatures.push({
+    mesh: creature,
+    type,
+    origin: new THREE.Vector3(x, 0, z),
+    phase: Math.random() * Math.PI * 2,
+    speed: 0.3 + Math.random() * 0.35
+  });
+
+  if (type === 'ikran') ikran = creature;
+  return creature;
+}
+
+// Несколько мирных животных и один икра́н
+addCreature('animal', -8, -10, 0x9a6d50);
+addCreature('animal', 12, -16, 0x5d9275);
+addCreature('animal', 17, 9, 0xb9a367);
+addCreature('ikran', 0, -18, 0x317f88);
+ikran.position.y = 3;
 
 for (let i = 0; i < 13; i++) {
   addResource('seed', (Math.random() - .5) * 62, (Math.random() - .5) * 62);
