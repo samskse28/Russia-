@@ -1,120 +1,105 @@
 import * as THREE from 'three';
+const mount = document.querySelector('#game');
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x071820);
-scene.fog = new THREE.FogExp2(0x102d31, 0.018);
+scene.background = new THREE.Color(0x041316);
+scene.fog = new THREE.FogExp2(0x092326, 0.018);
 const camera = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.1, 180);
 camera.position.set(0, 1.7, 7);
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setSize(innerWidth, innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.7));
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.6));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.15;
-document.body.appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0x9bdcff, 0x172b24, 1.25));
-const moon = new THREE.DirectionalLight(0x9edbff, 2.2);
+renderer.toneMappingExposure = 1.1;
+mount.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0x9bdcff, 0x10231d, 1.15));
+const moon = new THREE.DirectionalLight(0x88cbd2, 1.8);
 moon.position.set(-12, 24, 8);
 moon.castShadow = true;
 scene.add(moon);
-const groundMat = new THREE.MeshStandardMaterial({
-color: 0x142c22,
-roughness: 1
-});
-const ground = new THREE.Mesh(new THREE.PlaneGeometry(180, 180), groundMat);
+const ground = new THREE.Mesh(
+new THREE.PlaneGeometry(180, 180),
+new THREE.MeshStandardMaterial({ color: 0x09201d, roughness: 1 })
+);
 ground.rotation.x = -Math.PI / 2;
 ground.position.y = -0.08;
 ground.receiveShadow = true;
 scene.add(ground);
-const mats = {
-trunk: new THREE.MeshStandardMaterial({ color: 0x493c31, roughness: 1 }),
-leaf1: new THREE.MeshStandardMaterial({ color: 0x174d45, roughness: 0.8 }),
-leaf2: new THREE.MeshStandardMaterial({ color: 0x236e60, roughness: 0.8 }),
-rock: new THREE.MeshStandardMaterial({ color: 0x293d43, roughness: 1 }),
-glow: new THREE.MeshStandardMaterial({
-color: 0x54f5d0,
-emissive: 0x24d9b3,
-emissiveIntensity: 3.2,
-roughness: 0.25
+const materials = {
+trunk: new THREE.MeshStandardMaterial({ color: 0x172b29, roughness: 1, flatShading: true }),
+leafA: new THREE.MeshStandardMaterial({ color: 0x064c4d, roughness: 0.9, flatShading: true }),
+leafB: new THREE.MeshStandardMaterial({ color: 0x087072, roughness: 0.9, flatShading: true }),
+rock: new THREE.MeshStandardMaterial({ color: 0x122d35, roughness: 1, flatShading: true }),
+seed: new THREE.MeshStandardMaterial({
+color: 0x57ffe0,
+emissive: 0x1ac8aa,
+emissiveIntensity: 3,
+flatShading: true
 }),
 berry: new THREE.MeshStandardMaterial({
-color: 0xff6a86,
-emissive: 0xa91847,
-emissiveIntensity: 1.7
+color: 0xff548b,
+emissive: 0x9f1747,
+emissiveIntensity: 2,
+flatShading: true
 })
 };
-const colliders = [];
+const treeColliders = [];
 const resources = [];
-const creatures = [];
+const animals = [];
 let ikran = null;
 let mounted = false;
 function addTree(x, z, scale = 1) {
-const group = new THREE.Group();
-group.position.set(x, 0, z);
-group.scale.setScalar(scale);
+const tree = new THREE.Group();
+tree.position.set(x, 0, z);
+tree.scale.setScalar(scale);
 const trunk = new THREE.Mesh(
-new THREE.CylinderGeometry(0.28, 0.52, 5.2, 8),
-mats.trunk
+new THREE.CylinderGeometry(0.28, 0.48, 5, 6),
+materials.trunk
 );
-trunk.position.y = 2.6;
+trunk.position.y = 2.5;
 trunk.castShadow = true;
-trunk.receiveShadow = true;
-group.add(trunk);
-for (let i = 0; i < 7; i++) {
-const branch = new THREE.Mesh(
-new THREE.ConeGeometry(1.3 + Math.random() * 0.7, 2.4 + Math.random(), 7),
-i % 2 ? mats.leaf1 : mats.leaf2
+tree.add(trunk);
+for (let i = 0; i < 5; i++) {
+const crown = new THREE.Mesh(
+new THREE.ConeGeometry(1.35 + Math.random() * 0.65, 2.1, 5),
+i % 2 ? materials.leafA : materials.leafB
 );
-branch.position.set(
-  (Math.random() - 0.5) * 2.2,
-  4.1 + Math.random() * 2.5,
-  (Math.random() - 0.5) * 2
+crown.position.set(
+(Math.random() - 0.5) * 1.8,
+4 + Math.random() * 2.4,
+(Math.random() - 0.5) * 1.8
 );
-branch.rotation.z = (Math.random() - 0.5) * 0.55;
-branch.castShadow = true;
-group.add(branch);
-
+crown.rotation.y = Math.random() * Math.PI;
+crown.castShadow = true;
+tree.add(crown);
 }
-scene.add(group);
-colliders.push({ x, z, radius: 1.05 * scale });
+scene.add(tree);
+treeColliders.push({ x, z, radius: 0.95 * scale });
 }
-for (let i = 0; i < 94; i++) {
+for (let i = 0; i < 105; i++) {
 const angle = Math.random() * Math.PI * 2;
-const radius = 8 + Math.random() * 70;
-addTree(
-Math.cos(angle) * radius,
-Math.sin(angle) * radius,
-0.7 + Math.random() * 1.05
-);
+const radius = 8 + Math.random() * 65;
+addTree(Math.cos(angle) * radius, Math.sin(angle) * radius, 0.75 + Math.random() * 0.7);
 }
-for (let i = 0; i < 32; i++) {
+for (let i = 0; i < 36; i++) {
 const rock = new THREE.Mesh(
-new THREE.DodecahedronGeometry(0.45 + Math.random() * 0.75, 0),
-mats.rock
+new THREE.DodecahedronGeometry(0.35 + Math.random() * 0.65, 0),
+materials.rock
 );
-rock.position.set(
-(Math.random() - 0.5) * 110,
-0.1,
-(Math.random() - 0.5) * 110
-);
+rock.position.set((Math.random() - 0.5) * 100, 0.12, (Math.random() - 0.5) * 100);
 rock.rotation.set(Math.random(), Math.random(), Math.random());
-rock.castShadow = true;
 scene.add(rock);
 }
 function addResource(kind, x, z) {
 const isSeed = kind === 'seed';
-const geometry = isSeed
-? new THREE.OctahedronGeometry(0.34, 1)
-: new THREE.IcosahedronGeometry(0.28, 1);
-const mesh = new THREE.Mesh(geometry, isSeed ? mats.glow : mats.berry);
-mesh.position.set(x, 0.8, z);
-mesh.castShadow = true;
-scene.add(mesh);
-const light = new THREE.PointLight(
-isSeed ? 0x52ffdf : 0xff477d,
-isSeed ? 2.5 : 1.2,
-5
+const mesh = new THREE.Mesh(
+isSeed ? new THREE.OctahedronGeometry(0.32, 0) : new THREE.IcosahedronGeometry(0.28, 0),
+isSeed ? materials.seed : materials.berry
 );
+mesh.position.set(x, 0.75, z);
+scene.add(mesh);
+const light = new THREE.PointLight(isSeed ? 0x50ffe0 : 0xff427e, isSeed ? 2 : 1.1, 4);
 light.position.copy(mesh.position);
 scene.add(light);
 resources.push({
@@ -124,135 +109,118 @@ light,
 phase: Math.random() * 6
 });
 }
-function addCreature(type, x, z, color) {
-const creature = new THREE.Group();
-creature.position.set(x, 0, z);
-const skin = new THREE.MeshStandardMaterial({
-color,
-roughness: 0.8,
-flatShading: true
+function addAnimal(x, z, color) {
+const animal = new THREE.Group();
+const bodyMat = new THREE.MeshStandardMaterial({ color, flatShading: true, roughness: 0.85 });
+const legMat = new THREE.MeshStandardMaterial({ color: 0x192a29, flatShading: true });
+const body = new THREE.Mesh(new THREE.IcosahedronGeometry(0.62, 0), bodyMat);
+body.scale.set(1.25, 0.72, 0.72);
+body.position.y = 0.95;
+animal.add(body);
+const head = new THREE.Mesh(new THREE.IcosahedronGeometry(0.3, 0), bodyMat);
+head.position.set(0.78, 1.18, 0);
+animal.add(head);
+for (const side of [-1, 1]) {
+for (const front of [-1, 1]) {
+const leg = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.62, 0.13), legMat);
+leg.position.set(front * 0.38, 0.38, side * 0.28);
+animal.add(leg);
+}
+}
+animal.position.set(x, 0, z);
+animal.traverse(part => {
+if (part.isMesh) part.castShadow = true;
 });
-const dark = new THREE.MeshStandardMaterial({
-color: 0x14252a,
+scene.add(animal);
+animals.push({
+mesh: animal,
+origin: new THREE.Vector3(x, 0, z),
+phase: Math.random() * Math.PI * 2,
+speed: 0.2 + Math.random() * 0.22
+});
+}
+function addIkran(x, y, z) {
+const creature = new THREE.Group();
+const bodyMat = new THREE.MeshStandardMaterial({
+color: 0x14767c,
+roughness: 0.8,
+flatShading: true,
+side: THREE.DoubleSide
+});
+const darkMat = new THREE.MeshStandardMaterial({
+color: 0x092e36,
 roughness: 0.9,
 flatShading: true
 });
-if (type === 'ikran') {
-const body = new THREE.Mesh(new THREE.IcosahedronGeometry(0.75, 0), skin);
-body.scale.set(1.45, 0.62, 0.72);
-body.position.y = 2.4;
+const body = new THREE.Mesh(new THREE.IcosahedronGeometry(0.72, 0), bodyMat);
+body.scale.set(1.45, 0.56, 0.68);
+body.position.y = 0.8;
 creature.add(body);
-const head = new THREE.Mesh(new THREE.ConeGeometry(0.35, 1.05, 5), skin);
-head.rotation.x = Math.PI / 2;
-head.position.set(1.25, 2.58, 0);
+const head = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.95, 5), bodyMat);
+head.rotation.z = -Math.PI / 2;
+head.position.set(1.2, 0.96, 0);
 creature.add(head);
-
-const tail = new THREE.Mesh(new THREE.ConeGeometry(0.22, 1.7, 4), dark);
-tail.rotation.x = -Math.PI / 2;
-tail.position.set(-1.35, 2.38, 0);
+const tail = new THREE.Mesh(new THREE.ConeGeometry(0.18, 1.55, 4), darkMat);
+tail.rotation.z = Math.PI / 2;
+tail.position.set(-1.35, 0.75, 0);
 creature.add(tail);
-
 const wings = [];
-
 for (const side of [-1, 1]) {
-  const wing = new THREE.Group();
-  wing.position.set(0, 2.55, side * 0.35);
+const wing = new THREE.Group();
+wing.position.set(0, 0.95, side * 0.28);
+const points = side > 0
+  ? [0, 0, 0, 1.1, 0.08, 2.3, -0.45, 0, 1.05, -0.45, 0, 1.05, -1.05, -0.05, 2.65]
+  : [0, 0, 0, 1.1, 0.08, -2.3, -0.45, 0, -1.05, -0.45, 0, -1.05, -1.05, -0.05, -2.65];
 
-  const spar = new THREE.Mesh(
-    new THREE.BoxGeometry(0.16, 0.12, 2.3),
-    dark
-  );
-  spar.position.z = side * 1.05;
-  wing.add(spar);
+const geometry = new THREE.BufferGeometry();
+geometry.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
+geometry.computeVertexNormals();
 
-  const membrane = new THREE.Mesh(new THREE.BufferGeometry(), skin);
-  const vertices = new Float32Array([
-    0, 0, 0,
-    1.45, 0.05, side * 2.1,
-    -0.5, 0, side * 1.05,
-    -0.5, 0, side * 1.05,
-    1.45, 0.05, side * 2.1,
-    -1.25, -0.05, side * 2.65
-  ]);
+const membrane = new THREE.Mesh(geometry, bodyMat);
+wing.add(membrane);
 
-  membrane.geometry.setAttribute(
-    'position',
-    new THREE.BufferAttribute(vertices, 3)
-  );
-  membrane.geometry.computeVertexNormals();
-  wing.add(membrane);
-  creature.add(wing);
-  wings.push(wing);
+const bone = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 2.45), darkMat);
+bone.position.z = side * 1.15;
+wing.add(bone);
+
+creature.add(wing);
+wings.push(wing);
+
 }
-
 creature.userData.wings = wings;
-
-} else {
-const body = new THREE.Mesh(new THREE.IcosahedronGeometry(0.7, 0), skin);
-body.scale.set(1.2, 0.75, 0.7);
-body.position.y = 1.05;
-creature.add(body);
-const head = new THREE.Mesh(new THREE.IcosahedronGeometry(0.35, 0), skin);
-head.position.set(0.95, 1.35, 0);
-creature.add(head);
-
-for (const side of [-1, 1]) {
-  for (const front of [-1, 1]) {
-    const leg = new THREE.Mesh(
-      new THREE.BoxGeometry(0.16, 0.72, 0.16),
-      dark
-    );
-    leg.position.set(front * 0.48, 0.4, side * 0.34);
-    creature.add(leg);
-  }
-}
-
-}
-creature.traverse(object => {
-if (object.isMesh) {
-object.castShadow = true;
-object.receiveShadow = true;
-}
+creature.position.set(x, y, z);
+creature.traverse(part => {
+if (part.isMesh) part.castShadow = true;
 });
 scene.add(creature);
-creatures.push({
-mesh: creature,
-type,
-origin: new THREE.Vector3(x, 0, z),
-phase: Math.random() * Math.PI * 2,
-speed: 0.3 + Math.random() * 0.35
-});
-if (type === 'ikran') ikran = creature;
-return creature;
+ikran = creature;
 }
-// Лесные животные и икра́н
-addCreature('animal', -8, -10, 0x9a6d50);
-addCreature('animal', 12, -16, 0x5d9275);
-addCreature('animal', 17, 9, 0xb9a367);
-ikran = addCreature('ikran', 0, -18, 0x317f88);
-ikran.position.y = 3;
+addAnimal(-8, -10, 0x775b48);
+addAnimal(12, -16, 0x538574);
+addAnimal(17, 9, 0xa39a5a);
+addIkran(0, 3, -18);
 for (let i = 0; i < 13; i++) {
 addResource('seed', (Math.random() - 0.5) * 62, (Math.random() - 0.5) * 62);
 }
 for (let i = 0; i < 10; i++) {
 addResource('berry', (Math.random() - 0.5) * 54, (Math.random() - 0.5) * 54);
 }
-const stars = new THREE.Group();
-for (let i = 0; i < 420; i++) {
-const star = new THREE.Mesh(
-new THREE.SphereGeometry(0.035 + Math.random() * 0.045, 5, 5),
+const spores = new THREE.Group();
+for (let i = 0; i < 280; i++) {
+const spore = new THREE.Mesh(
+new THREE.SphereGeometry(0.035 + Math.random() * 0.035, 5, 5),
 new THREE.MeshBasicMaterial({
-color: i % 4 === 0 ? 0x62ffe0 : 0x7bb5c2
+color: i % 3 === 0 ? 0xff619b : 0x99ffe5
 })
 );
-star.position.set(
-(Math.random() - 0.5) * 120,
-0.15 + Math.random() * 9,
-(Math.random() - 0.5) * 120
+spore.position.set(
+(Math.random() - 0.5) * 100,
+0.15 + Math.random() * 5,
+(Math.random() - 0.5) * 100
 );
-stars.add(star);
+spores.add(spore);
 }
-scene.add(stars);
+scene.add(spores);
 const keys = new Set();
 const inventory = { seed: 0, berry: 0 };
 let yaw = 0;
@@ -268,16 +236,64 @@ const startScreen = document.querySelector('#startScreen');
 const message = document.querySelector('#message');
 function showMessage(text) {
 message.textContent = text;
-messageTimer = 2.3;
+messageTimer = 2.4;
 }
-function updateInventory() {
-document.querySelector('#seedCount').textContent = inventory.seed;
-document.querySelector('#berryCount').textContent = inventory.berry;
+function refreshHud() {
 document.querySelector('#health').textContent = Math.round(health);
 document.querySelector('#energy').textContent = Math.round(energy);
+document.querySelector('#seedCount').textContent = inventory.seed;
+document.querySelector('#berryCount').textContent = inventory.berry;
 document.querySelector('#progressText').textContent = Семена: ${inventory.seed} / 3;
 document.querySelector('#progressBar').style.width =
 ${Math.min(inventory.seed / 3, 1) * 100}%;
+document.querySelector('#ikranStatus').textContent = mounted ? 'Оседлан' : 'Не оседлан';
+}
+function collectNearest() {
+let nearest = null;
+let closest = 2.7;
+for (const resource of resources) {
+if (!resource.mesh.visible) continue;
+const distance = camera.position.distanceTo(resource.mesh.position);
+if (distance < closest) {
+  nearest = resource;
+  closest = distance;
+}
+
+}
+if (!nearest) {
+showMessage('Подойдите ближе к светящемуся растению');
+return;
+}
+nearest.mesh.visible = false;
+nearest.light.visible = false;
+inventory[nearest.kind]++;
+if (nearest.kind === 'berry') {
+health = Math.min(100, health + 12);
+showMessage('Ягоды собраны · здоровье восстановлено');
+} else if (inventory.seed >= 3) {
+showMessage('Задание выполнено! Продолжайте исследовать лес.');
+} else {
+showMessage('Светящееся семя добавлено в инвентарь');
+}
+refreshHud();
+}
+function toggleIkran() {
+if (!ikran) return;
+if (mounted) {
+mounted = false;
+camera.position.y = 1.7;
+showMessage('Вы спрыгнули с икрана');
+refreshHud();
+return;
+}
+const distance = camera.position.distanceTo(ikran.position);
+if (distance > 4.5) {
+showMessage('Подойдите ближе к икрану');
+return;
+}
+mounted = true;
+showMessage('Икран оседлан · WASD лететь, пробел вверх, Ctrl вниз');
+refreshHud();
 }
 document.querySelector('#startButton').addEventListener('click', () => {
 started = true;
@@ -293,22 +309,21 @@ document.addEventListener('mousemove', event => {
 if (document.pointerLockElement !== renderer.domElement) return;
 yaw -= event.movementX * 0.0022;
 pitch -= event.movementY * 0.002;
-pitch = THREE.MathUtils.clamp(pitch, -1.35, 1.35);
+pitch = THREE.MathUtils.clamp(pitch, -1.25, 1.25);
 });
 document.addEventListener('keydown', event => {
 keys.add(event.code);
 if (['Space', 'ArrowUp', 'ArrowDown'].includes(event.code)) {
 event.preventDefault();
 }
-if (event.code === 'KeyI') {
-const inventoryPanel = document.querySelector('#inventory');
-inventoryPanel.style.display =
-inventoryPanel.style.display === 'none' ? '' : 'none';
-}
 if (event.code === 'KeyE' && started) collectNearest();
 if (event.code === 'KeyF' && started) toggleIkran();
-if (event.code === 'Space' && grounded && started && !mounted) {
-verticalSpeed = 6.7;
+if (event.code === 'KeyI') {
+const panel = document.querySelector('#inventory');
+panel.style.display = panel.style.display === 'none' ? '' : 'none';
+}
+if (event.code === 'Space' && started && grounded && !mounted) {
+verticalSpeed = 6.5;
 grounded = false;
 }
 });
@@ -318,53 +333,6 @@ if (started && document.pointerLockElement !== renderer.domElement) {
 renderer.domElement.requestPointerLock();
 }
 });
-function collectNearest() {
-let nearest = null;
-let best = 2.6;
-for (const resource of resources) {
-if (!resource.mesh.visible) continue;
-const distance = camera.position.distanceTo(resource.mesh.position);
-if (distance < best) {
-  nearest = resource;
-  best = distance;
-}
-
-}
-if (!nearest) {
-showMessage('Подойдите ближе к светящемуся растению');
-return;
-}
-nearest.mesh.visible = false;
-nearest.light.visible = false;
-inventory[nearest.kind]++;
-if (nearest.kind === 'seed') {
-showMessage(
-inventory.seed >= 3
-? 'Задание выполнено! Продолжайте исследовать лес.'
-: 'Светящееся семя добавлено в инвентарь'
-);
-} else {
-health = Math.min(100, health + 12);
-showMessage('Ягоды собраны · здоровье восстановлено');
-}
-updateInventory();
-}
-function toggleIkran() {
-if (!ikran) return;
-if (mounted) {
-mounted = false;
-camera.position.y = 1.7;
-showMessage('Вы спрыгнули с икрана');
-return;
-}
-const distance = camera.position.distanceTo(ikran.position);
-if (distance > 4.5) {
-showMessage('Подойдите ближе к икрану');
-return;
-}
-mounted = true;
-showMessage('Вы оседлали икрана · WASD лететь, пробел вверх, Ctrl вниз');
-}
 function update(dt, time) {
 camera.rotation.order = 'YXZ';
 camera.rotation.y = yaw;
@@ -376,29 +344,27 @@ if (keys.has('KeyW')) direction.add(forward);
 if (keys.has('KeyS')) direction.sub(forward);
 if (keys.has('KeyD')) direction.add(right);
 if (keys.has('KeyA')) direction.sub(right);
-const sprinting = keys.has('ShiftLeft') || keys.has('ShiftRight');
 const moving = direction.lengthSq() > 0;
+const sprinting = keys.has('ShiftLeft') || keys.has('ShiftRight');
 if (moving) {
 direction.normalize();
 walkTime += dt * (sprinting ? 13 : 8);
 if (mounted) {
-  const flySpeed = sprinting && energy > 1 ? 17 : 10;
+  const speed = sprinting && energy > 1 ? 17 : 10;
+  camera.position.x += direction.x * speed * dt;
+  camera.position.z += direction.z * speed * dt;
 
-  camera.position.x += direction.x * flySpeed * dt;
-  camera.position.z += direction.z * flySpeed * dt;
-
-  if (keys.has('Space')) camera.position.y += flySpeed * 0.65 * dt;
+  if (keys.has('Space')) camera.position.y += speed * 0.65 * dt;
   if (keys.has('ControlLeft') || keys.has('ControlRight')) {
-    camera.position.y -= flySpeed * 0.65 * dt;
+    camera.position.y -= speed * 0.65 * dt;
   }
 
-  camera.position.y = THREE.MathUtils.clamp(camera.position.y, 2.5, 24);
+  camera.position.y = THREE.MathUtils.clamp(camera.position.y, 2.5, 28);
 } else {
   const speed = sprinting && energy > 1 ? 8.5 : 5;
   const nextX = camera.position.x + direction.x * speed * dt;
   const nextZ = camera.position.z + direction.z * speed * dt;
-
-  const blocked = colliders.some(tree =>
+  const blocked = treeColliders.some(tree =>
     Math.hypot(nextX - tree.x, nextZ - tree.z) < tree.radius
   );
 
@@ -411,14 +377,18 @@ if (mounted) {
 }
 if (mounted && ikran) {
 ikran.position.set(
-camera.position.x + Math.sin(yaw) * 2.2,
-camera.position.y - 1.1,
-camera.position.z + Math.cos(yaw) * 2.2
+camera.position.x + Math.sin(yaw) * 2.1,
+camera.position.y - 1.25,
+camera.position.z + Math.cos(yaw) * 2.1
 );
 ikran.rotation.y = yaw + Math.PI;
+const wings = ikran.userData.wings;
+wings[0].rotation.x = Math.sin(time * 5) * 0.32;
+wings[1].rotation.x = -Math.sin(time * 5) * 0.32;
+
 }
 if (sprinting && moving && energy > 0) {
-energy = Math.max(0, energy - 18 * dt);
+energy = Math.max(0, energy - 17 * dt);
 } else {
 energy = Math.min(100, energy + 10 * dt);
 }
@@ -439,44 +409,33 @@ camera.position.y = THREE.MathUtils.lerp(camera.position.y, 1.7, 0.12);
 for (const resource of resources) {
 if (!resource.mesh.visible) continue;
 resource.mesh.rotation.y += dt * 0.7;
-resource.mesh.position.y = 0.8 + Math.sin(time * 2 + resource.phase) * 0.12;
+resource.mesh.position.y = 0.75 + Math.sin(time * 2 + resource.phase) * 0.12;
 resource.light.position.y = resource.mesh.position.y;
 
 }
-for (const creature of creatures) {
-if (creature.type === 'ikran') {
-if (!mounted) {
-creature.mesh.position.x =
-creature.origin.x + Math.sin(time * 0.35) * 2;
-creature.mesh.position.z =
-creature.origin.z + Math.cos(time * 0.35) * 2;
-creature.mesh.position.y = 3 + Math.sin(time * 1.2) * 0.45;
-creature.mesh.rotation.y = Math.sin(time * 0.35) * 0.45;
+for (const animal of animals) {
+animal.mesh.position.x =
+animal.origin.x + Math.sin(time * animal.speed + animal.phase) * 1.5;
+animal.mesh.position.z =
+animal.origin.z + Math.cos(time * animal.speed * 0.7 + animal.phase) * 1.5;
+animal.mesh.rotation.y = Math.sin(time * animal.speed + animal.phase) * 0.5;
 }
-  const wings = creature.mesh.userData.wings;
-  wings[0].rotation.x = Math.sin(time * 5) * 0.35;
-  wings[1].rotation.x = -Math.sin(time * 5) * 0.35;
-} else {
-  const animal = creature.mesh;
-
-  animal.position.x =
-    creature.origin.x +
-    Math.sin(time * creature.speed + creature.phase) * 1.3;
-
-  animal.position.z =
-    creature.origin.z +
-    Math.cos(time * creature.speed * 0.7 + creature.phase) * 1.3;
-
-  animal.rotation.y = Math.sin(time * creature.speed + creature.phase) * 0.5;
-}
+if (ikran && !mounted) {
+ikran.position.x = Math.sin(time * 0.3) * 2;
+ikran.position.y = 3 + Math.sin(time * 1.2) * 0.35;
+ikran.position.z = -18 + Math.cos(time * 0.3) * 2;
+ikran.rotation.y = Math.sin(time * 0.3) * 0.4;
+const wings = ikran.userData.wings;
+wings[0].rotation.x = Math.sin(time * 4) * 0.28;
+wings[1].rotation.x = -Math.sin(time * 4) * 0.28;
 
 }
-stars.rotation.y += dt * 0.006;
+spores.rotation.y += dt * 0.004;
 if (messageTimer > 0) {
 messageTimer -= dt;
 if (messageTimer <= 0) message.textContent = '';
 }
-updateInventory();
+refreshHud();
 }
 let previous = performance.now();
 function animate(now) {
