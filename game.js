@@ -312,7 +312,7 @@ document.querySelector('#energy').textContent = Math.round(energy);
 document.querySelector('#seedCount').textContent = inventory.seed;
 document.querySelector('#berryCount').textContent = inventory.berry;
 document.querySelector('#progressText').textContent =
-Семена: ${inventory.seed} / 3;
+Семена: ${inventory.seed} / 3';
 document.querySelector('#progressBar').style.width =
 ${Math.min(inventory.seed / 3, 1) * 100}%;
 document.querySelector('#ikranStatus').textContent =
