@@ -45,6 +45,9 @@ const mats = {
 
 const colliders = [];
 const resources = [];
+const creatures = [];
+let ikran = null;
+let mounted = false;
 const temp = new THREE.Object3D();
 
 function addTree(x, z, scale = 1) {
