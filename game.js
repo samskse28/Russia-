@@ -1,13 +1,21 @@
 import * as THREE from 'three';
 const mount = document.querySelector('#game');
+if (!mount) {
+throw new Error('В index.html не найден элемент #game');
+}
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x041316);
 scene.fog = new THREE.FogExp2(0x092326, 0.018);
-const camera = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.1, 180);
+const camera = new THREE.PerspectiveCamera(
+72,
+window.innerWidth / window.innerHeight,
+0.1,
+180
+);
 camera.position.set(0, 1.7, 7);
 const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setSize(innerWidth, innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.6));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -65,6 +73,31 @@ const resources = [];
 const animals = [];
 let ikran = null;
 let mounted = false;
+let started = false;
+let yaw = 0;
+let pitch = 0;
+let verticalSpeed = 0;
+let grounded = true;
+let energy = 100;
+let health = 100;
+let walkTime = 0;
+let messageTimer = 0;
+let previousTime = performance.now();
+const keys = new Set();
+const inventory = { seed: 0, berry: 0 };
+const startScreen = document.querySelector('#startScreen');
+const startButton = document.querySelector('#startButton');
+const messageElement = document.querySelector('#message');
+const inventoryPanel = document.querySelector('#inventory');
+const ui = {
+health: document.querySelector('#health'),
+energy: document.querySelector('#energy'),
+seedCount: document.querySelector('#seedCount'),
+berryCount: document.querySelector('#berryCount'),
+progressText: document.querySelector('#progressText'),
+progressBar: document.querySelector('#progressBar'),
+ikranStatus: document.querySelector('#ikranStatus')
+};
 function addTree(x, z, scale = 1) {
 const tree = new THREE.Group();
 tree.position.set(x, 0, z);
@@ -79,7 +112,7 @@ tree.add(trunk);
 for (let i = 0; i < 5; i++) {
 const crown = new THREE.Mesh(
 new THREE.ConeGeometry(1.35 + Math.random() * 0.65, 2.1, 5),
-i % 2 ? materials.leafA : materials.leafB
+i % 2 === 0 ? materials.leafA : materials.leafB
 );
 crown.position.set(
 (Math.random() - 0.5) * 1.8,
@@ -117,10 +150,11 @@ scene.add(rock);
 }
 function addResource(kind, x, z) {
 const isSeed = kind === 'seed';
-const mesh = new THREE.Mesh(
-isSeed
+const geometry = isSeed
 ? new THREE.OctahedronGeometry(0.32, 0)
-: new THREE.IcosahedronGeometry(0.28, 0),
+: new THREE.IcosahedronGeometry(0.28, 0);
+const mesh = new THREE.Mesh(
+geometry,
 isSeed ? materials.seed : materials.berry
 );
 mesh.position.set(x, 0.75, z);
@@ -141,27 +175,33 @@ phase: Math.random() * 6
 }
 function addAnimal(x, z, color) {
 const animal = new THREE.Group();
-const bodyMat = new THREE.MeshStandardMaterial({
+const bodyMaterial = new THREE.MeshStandardMaterial({
 color,
 flatShading: true,
 roughness: 0.85
 });
-const legMat = new THREE.MeshStandardMaterial({
+const legMaterial = new THREE.MeshStandardMaterial({
 color: 0x192a29,
 flatShading: true
 });
-const body = new THREE.Mesh(new THREE.IcosahedronGeometry(0.62, 0), bodyMat);
+const body = new THREE.Mesh(
+new THREE.IcosahedronGeometry(0.62, 0),
+bodyMaterial
+);
 body.scale.set(1.25, 0.72, 0.72);
 body.position.y = 0.95;
 animal.add(body);
-const head = new THREE.Mesh(new THREE.IcosahedronGeometry(0.3, 0), bodyMat);
+const head = new THREE.Mesh(
+new THREE.IcosahedronGeometry(0.3, 0),
+bodyMaterial
+);
 head.position.set(0.78, 1.18, 0);
 animal.add(head);
 for (const side of [-1, 1]) {
 for (const front of [-1, 1]) {
 const leg = new THREE.Mesh(
 new THREE.BoxGeometry(0.13, 0.62, 0.13),
-legMat
+legMaterial
 );
 leg.position.set(front * 0.38, 0.38, side * 0.28);
 animal.add(leg);
@@ -181,26 +221,35 @@ speed: 0.2 + Math.random() * 0.22
 }
 function addIkran(x, y, z) {
 const creature = new THREE.Group();
-const bodyMat = new THREE.MeshStandardMaterial({
+const bodyMaterial = new THREE.MeshStandardMaterial({
 color: 0x14767c,
 roughness: 0.8,
 flatShading: true,
 side: THREE.DoubleSide
 });
-const darkMat = new THREE.MeshStandardMaterial({
+const darkMaterial = new THREE.MeshStandardMaterial({
 color: 0x092e36,
 roughness: 0.9,
 flatShading: true
 });
-const body = new THREE.Mesh(new THREE.IcosahedronGeometry(0.72, 0), bodyMat);
+const body = new THREE.Mesh(
+new THREE.IcosahedronGeometry(0.72, 0),
+bodyMaterial
+);
 body.scale.set(1.45, 0.56, 0.68);
 body.position.y = 0.8;
 creature.add(body);
-const head = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.95, 5), bodyMat);
+const head = new THREE.Mesh(
+new THREE.ConeGeometry(0.28, 0.95, 5),
+bodyMaterial
+);
 head.rotation.z = -Math.PI / 2;
 head.position.set(1.2, 0.96, 0);
 creature.add(head);
-const tail = new THREE.Mesh(new THREE.ConeGeometry(0.18, 1.55, 4), darkMat);
+const tail = new THREE.Mesh(
+new THREE.ConeGeometry(0.18, 1.55, 4),
+darkMaterial
+);
 tail.rotation.z = Math.PI / 2;
 tail.position.set(-1.35, 0.75, 0);
 creature.add(tail);
@@ -233,12 +282,12 @@ geometry.setAttribute(
 );
 geometry.computeVertexNormals();
 
-const membrane = new THREE.Mesh(geometry, bodyMat);
+const membrane = new THREE.Mesh(geometry, bodyMaterial);
 wing.add(membrane);
 
 const bone = new THREE.Mesh(
   new THREE.BoxGeometry(0.1, 0.1, 2.45),
-  darkMat
+  darkMaterial
 );
 bone.position.z = side * 1.15;
 wing.add(bone);
@@ -254,6 +303,26 @@ if (part.isMesh) part.castShadow = true;
 });
 scene.add(creature);
 ikran = creature;
+}
+function makeSpores() {
+const group = new THREE.Group();
+for (let i = 0; i < 280; i++) {
+const spore = new THREE.Mesh(
+new THREE.SphereGeometry(0.035 + Math.random() * 0.035, 5, 5),
+new THREE.MeshBasicMaterial({
+color: i % 3 === 0 ? 0xff619b : 0x99ffe5
+})
+);
+spore.position.set(
+  (Math.random() - 0.5) * 100,
+  0.15 + Math.random() * 5,
+  (Math.random() - 0.5) * 100
+);
+group.add(spore);
+
+}
+scene.add(group);
+return group;
 }
 addAnimal(-8, -10, 0x775b48);
 addAnimal(12, -16, 0x538574);
@@ -273,60 +342,37 @@ addResource(
 (Math.random() - 0.5) * 54
 );
 }
-const spores = new THREE.Group();
-for (let i = 0; i < 280; i++) {
-const spore = new THREE.Mesh(
-new THREE.SphereGeometry(0.035 + Math.random() * 0.035, 5, 5),
-new THREE.MeshBasicMaterial({
-color: i % 3 === 0 ? 0xff619b : 0x99ffe5
-})
-);
-spore.position.set(
-(Math.random() - 0.5) * 100,
-0.15 + Math.random() * 5,
-(Math.random() - 0.5) * 100
-);
-spores.add(spore);
-}
-scene.add(spores);
-const keys = new Set();
-const inventory = { seed: 0, berry: 0 };
-let yaw = 0;
-let pitch = 0;
-let verticalSpeed = 0;
-let grounded = true;
-let energy = 100;
-let health = 100;
-let started = false;
-let messageTimer = 0;
-let walkTime = 0;
-const startScreen = document.querySelector('#startScreen');
-const message = document.querySelector('#message');
+const spores = makeSpores();
 function showMessage(text) {
-message.textContent = text;
+if (!messageElement) return;
+messageElement.textContent = text;
 messageTimer = 2.4;
 }
 function refreshHud() {
-document.querySelector('#health').textContent = Math.round(health);
-document.querySelector('#energy').textContent = Math.round(energy);
-document.querySelector('#seedCount').textContent = inventory.seed;
-document.querySelector('#berryCount').textContent = inventory.berry;
-document.querySelector('#progressText').textContent =
-Семена: ${inventory.seed} / 3';
-document.querySelector('#progressBar').style.width =
+if (ui.health) ui.health.textContent = Math.round(health);
+if (ui.energy) ui.energy.textContent = Math.round(energy);
+if (ui.seedCount) ui.seedCount.textContent = inventory.seed;
+if (ui.berryCount) ui.berryCount.textContent = inventory.berry;
+if (ui.progressText) {
+ui.progressText.textContent = Семена: ${inventory.seed} / 3;
+}
+if (ui.progressBar) {
+ui.progressBar.style.width =
 ${Math.min(inventory.seed / 3, 1) * 100}%;
-document.querySelector('#ikranStatus').textContent =
-mounted ? 'Оседлан' : 'Не оседлан';
+}
+if (ui.ikranStatus) {
+ui.ikranStatus.textContent = mounted ? 'Оседлан' : 'Не оседлан';
+}
 }
 function collectNearest() {
 let nearest = null;
-let closest = 2.7;
+let closestDistance = 2.7;
 for (const resource of resources) {
 if (!resource.mesh.visible) continue;
 const distance = camera.position.distanceTo(resource.mesh.position);
-if (distance < closest) {
+if (distance < closestDistance) {
   nearest = resource;
-  closest = distance;
+  closestDistance = distance;
 }
 
 }
@@ -365,13 +411,19 @@ mounted = true;
 showMessage('Икран оседлан · WASD лететь, пробел вверх, Ctrl вниз');
 refreshHud();
 }
-document.querySelector('#startButton').addEventListener('click', () => {
+if (startButton) {
+startButton.addEventListener('click', () => {
 started = true;
-startScreen.style.display = 'none';
-renderer.domElement.requestPointerLock();
+if (startScreen) startScreen.style.display = 'none';
+renderer.domElement.requestPointerLock?.();
 });
+}
 document.addEventListener('pointerlockchange', () => {
-if (document.pointerLockElement !== renderer.domElement && started) {
+if (
+document.pointerLockElement !== renderer.domElement &&
+started &&
+startScreen
+) {
 startScreen.style.display = 'grid';
 }
 });
@@ -388,19 +440,21 @@ event.preventDefault();
 }
 if (event.code === 'KeyE' && started) collectNearest();
 if (event.code === 'KeyF' && started) toggleIkran();
-if (event.code === 'KeyI') {
-const panel = document.querySelector('#inventory');
-panel.style.display = panel.style.display === 'none' ? '' : 'none';
+if (event.code === 'KeyI' && inventoryPanel) {
+inventoryPanel.style.display =
+inventoryPanel.style.display === 'none' ? '' : 'none';
 }
 if (event.code === 'Space' && started && grounded && !mounted) {
 verticalSpeed = 6.5;
 grounded = false;
 }
 });
-document.addEventListener('keyup', event => keys.delete(event.code));
+document.addEventListener('keyup', event => {
+keys.delete(event.code);
+});
 document.addEventListener('pointerdown', () => {
 if (started && document.pointerLockElement !== renderer.domElement) {
-renderer.domElement.requestPointerLock();
+renderer.domElement.requestPointerLock?.();
 }
 });
 function update(dt, time) {
@@ -425,6 +479,7 @@ if (mounted) {
   camera.position.z += direction.z * speed * dt;
 
   if (keys.has('Space')) camera.position.y += speed * 0.65 * dt;
+
   if (keys.has('ControlLeft') || keys.has('ControlRight')) {
     camera.position.y -= speed * 0.65 * dt;
   }
@@ -489,7 +544,8 @@ for (const animal of animals) {
 animal.mesh.position.x =
 animal.origin.x + Math.sin(time * animal.speed + animal.phase) * 1.5;
 animal.mesh.position.z =
-animal.origin.z + Math.cos(time * animal.speed * 0.7 + animal.phase) * 1.5;
+animal.origin.z +
+Math.cos(time * animal.speed * 0.7 + animal.phase) * 1.5;
 animal.mesh.rotation.y =
 Math.sin(time * animal.speed + animal.phase) * 0.5;
 }
@@ -506,22 +562,24 @@ wings[1].rotation.x = -Math.sin(time * 4) * 0.28;
 spores.rotation.y += dt * 0.004;
 if (messageTimer > 0) {
 messageTimer -= dt;
-if (messageTimer <= 0) message.textContent = '';
+if (messageTimer <= 0 && messageElement) {
+messageElement.textContent = '';
+}
 }
 refreshHud();
 }
-let previous = performance.now();
 function animate(now) {
 requestAnimationFrame(animate);
-const dt = Math.min((now - previous) / 1000, 0.04);
-previous = now;
+const dt = Math.min((now - previousTime) / 1000, 0.04);
+previousTime = now;
 update(dt, now / 1000);
 renderer.render(scene, camera);
 }
 requestAnimationFrame(animate);
-addEventListener('resize', () => {
-camera.aspect = innerWidth / innerHeight;
+window.addEventListener('resize', () => {
+camera.aspect = window.innerWidth / window.innerHeight;
 camera.updateProjectionMatrix();
-renderer.setSize(innerWidth, innerHeight);
+renderer.setSize(window.innerWidth, window.innerHeight);
 });
 showMessage('Исследуйте лес и найдите светящиеся семена');
+refreshHud();
