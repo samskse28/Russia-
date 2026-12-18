@@ -1,60 +1,280 @@
 <!doctype html>
 <html lang="ru">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Пандора — версия 2.0</title>
-  <link rel="stylesheet" href="./style.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Пандора — мини-игра</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&display=swap');
+*{box-sizing:border-box}
+html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#041316;color:#e5fff7;font-family:Rajdhani,sans-serif}
+#game{position:fixed;inset:0}
+canvas{display:block;width:100%;height:100%}
+#hud{position:fixed;inset:0;pointer-events:none}
+.top{position:absolute;top:18px;left:22px;right:22px;display:flex;justify-content:space-between}
+.brand{font-size:22px;font-weight:700;letter-spacing:.2em}
+.brand small{display:block;color:#78f3da;font-size:10px}
+.meters{display:flex;gap:8px}
+.meter,.panel{background:rgba(3,18,22,.86);border:1px solid rgba(120,243,218,.3);padding:8px 11px}
+.meter span,.meter b{display:block}.meter span,.label{color:#78f3da;font-size:10px;letter-spacing:.15em}
+.panel{position:absolute;top:100px;padding:12px 14px}
+.quest{left:22px;width:250px}.inv{right:22px;width:210px}
+.title{margin:8px 0}.bar{height:4px;background:#263d3d}.bar i{display:block;width:0;height:100%;background:#78f3da}
+.small{margin-top:7px;color:#aac6c1;font-size:11px}
+.item{padding:5px 0;border-bottom:1px solid #ffffff18;font-size:13px}.item b{float:right}
+#cross{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:22px sans-serif;text-shadow:0 0 8px #78f3da}
+#msg{position:absolute;top:57%;left:50%;transform:translateX(-50%);text-align:center;text-shadow:0 2px 8px #000}
+.controls{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:5px 12px;width:max-content;max-width:96vw;padding:8px;background:#031013d9;border:1px solid #78f3da33;font-size:10px}
+kbd{padding:1px 5px;border:1px solid #78f3da66;color:#78f3da;background:#071d20;font:inherit}
+#start{position:fixed;z-index:5;inset:0;display:grid;place-items:center;background:#010a0dc9}
+.card{width:min(430px,92vw);padding:32px;border:1px solid #78f3da77;background:#031217;text-align:center}
+.card h1{font-size:42px;margin:12px 0}.card h1 span{color:#78f3da}
+.card p,.card small{color:#c0d8d5}
+button{padding:12px 20px;margin:12px;background:#78f3da;border:0;cursor:pointer;font:700 14px Rajdhani,sans-serif;letter-spacing:.1em}
+@media(max-width:620px){.top{left:9px;right:9px;top:9px}.brand{font-size:16px}.meter{padding:5px;min-width:65px}.panel{top:78px;padding:8px}.quest{left:8px;width:165px}.inv{right:8px;width:155px}.controls{bottom:5px;gap:4px 7px}}
+</style>
 </head>
 <body>
-  <div id="game"></div>
-  <div id="hud">
-    <header class="topbar">
-      <div class="brand">ПАНДОРА<small>ИССЛЕДОВАНИЕ · ВЕРСИЯ 2.0</small></div>
-      <div class="meters">
-        <div class="meter"><span>ЗДОРОВЬЕ</span><strong id="health">100</strong></div>
-        <div class="meter"><span>ЭНЕРГИЯ</span><strong id="energy">100</strong></div>
-      </div>
-    </header>
-<section class="panel quest">
-  <div class="eyebrow">ЗАДАНИЕ · 01</div>
-  <div class="quest-title">Найди светящиеся семена</div>
-  <div class="progress"><div id="progressBar"></div></div>
-  <div class="small-line" id="progressText">Семена: 0 / 3</div>
-</section>
-
-<section class="panel inventory" id="inventory">
-  <div class="eyebrow">ИНВЕНТАРЬ</div>
-  <div class="item"><span>✦</span> Семена <b id="seedCount">0</b></div>
-  <div class="item"><span>◈</span> Ягоды <b id="berryCount">0</b></div>
-  <div class="item"><span>◉</span> Икран <b id="ikranStatus">Рядом нет</b></div>
-  <div class="small-line">Нажми <kbd>I</kbd>, чтобы скрыть</div>
-</section>
-
-<div id="crosshair">+</div>
-<div id="message"></div>
-
-<div class="controls">
-  <span><kbd>WASD</kbd> движение</span>
-  <span><kbd>МЫШЬ</kbd> обзор</span>
-  <span><kbd>E</kbd> собрать</span>
-  <span><kbd>F</kbd> оседлать икрана</span>
-  <span><kbd>ПРОБЕЛ</kbd> прыжок / вверх</span>
-  <span><kbd>CTRL</kbd> вниз</span>
-  <span><kbd>SHIFT</kbd> бег / ускорение</span>
-  <span><kbd>I</kbd> инвентарь</span>
-</div>
-
-  </div>
-  <div id="startScreen">
-    <div class="start-card">
-      <div class="eyebrow">ПОЛЕВОЙ ЭКСПЕДИЦИОННЫЙ ЖУРНАЛ · V2.0</div>
-      <h1>Зов <span>Пандоры</span></h1>
-      <p>Исследуй ночной лес, собирай ресурсы и найди икрана.</p>
-      <button id="startButton">НАЧАТЬ ИГРУ</button>
-      <small>Для игры понадобится интернет-соединение.</small>
+<div id="game"><canvas id="c"></canvas></div>
+<div id="hud">
+  <header class="top">
+    <div class="brand">ПАНДОРА<small>ИССЛЕДОВАНИЕ · V2.0</small></div>
+    <div class="meters">
+      <div class="meter"><span>ЗДОРОВЬЕ</span><b id="health">100</b></div>
+      <div class="meter"><span>ЭНЕРГИЯ</span><b id="energy">100</b></div>
     </div>
+  </header>
+  <section class="panel quest">
+    <div class="label">ЗАДАНИЕ · 01</div>
+    <div class="title">Собери 3 светящихся семени</div>
+    <div class="bar"><i id="progress"></i></div>
+    <div class="small" id="progressText">Семена: 0 / 3</div>
+  </section>
+  <section class="panel inv" id="inventory">
+    <div class="label">ИНВЕНТАРЬ</div>
+    <div class="item">✦ Семена <b id="seeds">0</b></div>
+    <div class="item">◈ Ягоды <b id="berries">0</b></div>
+    <div class="item">◉ Икран <b id="ikranStatus">Свободен</b></div>
+    <div class="small">Нажми <kbd>I</kbd>, чтобы скрыть</div>
+  </section>
+  <div id="cross">+</div>
+  <div id="msg"></div>
+  <div class="controls">
+    <span><kbd>WASD</kbd> движение</span>
+    <span><kbd>МЫШЬ</kbd> обзор</span>
+    <span><kbd>E</kbd> собрать</span>
+    <span><kbd>F</kbd> икран</span>
+    <span><kbd>ПРОБЕЛ</kbd> прыжок/вверх</span>
+    <span><kbd>CTRL</kbd> вниз</span>
+    <span><kbd>SHIFT</kbd> бег</span>
+    <span><kbd>I</kbd> инвентарь</span>
   </div>
-  <script src="./game.js"></script>
+</div>
+<div id="start">
+  <div class="card">
+    <div class="label">ПОЛЕВОЙ ЖУРНАЛ · V2.0</div>
+    <h1>Зов <span>Пандоры</span></h1>
+    <p>Исследуй светящийся лес, собирай ресурсы и найди икрана.</p>
+    <button id="startBtn">НАЧАТЬ ИГРУ</button>
+    <small>Игра работает без Three.js и внешних библиотек.</small>
+  </div>
+</div>
+<script>
+(() => {
+  const canvas = document.getElementById('c');
+  const ctx = canvas.getContext('2d');
+  const keys = new Set();
+  const player = {x:0,z:7,y:0,yaw:0};
+  const bag = {seed:0,berry:0};
+  const trees=[], resources=[], animals=[];
+  const ikran={x:0,z:-14,mounted:false};
+  let started=false, energy=100, health=100, messageTime=0, last=performance.now();
+
+  function resize(){
+    const dpr=Math.min(devicePixelRatio||1,1.5);
+    canvas.width=Math.floor(innerWidth*dpr);
+    canvas.height=Math.floor(innerHeight*dpr);
+    canvas.style.width=innerWidth+'px';
+    canvas.style.height=innerHeight+'px';
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+  }
+  addEventListener('resize',resize); resize();
+
+  const rand=(a,b)=>a+Math.random()*(b-a);
+  for(let i=0;i<85;i++){
+    const a=rand(0,Math.PI*2),r=rand(10,58);
+    trees.push({x:Math.cos(a)*r,z:Math.sin(a)*r,h:rand(5,9),w:rand(1.2,2),hue:rand(170,190)});
+  }
+  for(let i=0;i<12;i++) resources.push({kind:'seed',x:rand(-23,23),z:rand(-23,23),phase:rand(0,7),got:false});
+  for(let i=0;i<9;i++) resources.push({kind:'berry',x:rand(-22,22),z:rand(-22,22),phase:rand(0,7),got:false});
+  for(let i=0;i<4;i++) animals.push({x:rand(-18,18),z:rand(-20,8),phase:rand(0,7),color:['#997553','#619c83','#b7a56c','#765e90'][i]});
+
+  function say(t){document.getElementById('msg').textContent=t;messageTime=2.5}
+  function hud(){
+    document.getElementById('health').textContent=Math.round(health);
+    document.getElementById('energy').textContent=Math.round(energy);
+    document.getElementById('seeds').textContent=bag.seed;
+    document.getElementById('berries').textContent=bag.berry;
+    document.getElementById('progressText').textContent=`Семена: ${bag.seed} / 3`;
+    document.getElementById('progress').style.width=`${Math.min(bag.seed/3,1)*100}%`;
+    document.getElementById('ikranStatus').textContent=ikran.mounted?'Оседлан':'Свободен';
+  }
+
+  function project(x,z,y=0){
+    const dx=x-player.x,dz=z-player.z;
+    const c=Math.cos(player.yaw),s=Math.sin(player.yaw);
+    const side=dx*c-dz*s,depth=dx*s+dz*c;
+    if(depth<0.5)return null;
+    const focal=Math.min(innerWidth,innerHeight)*0.9,scale=focal/depth;
+    return {x:innerWidth/2+side*scale,y:innerHeight*.53-(y-player.y)*scale,scale,depth};
+  }
+
+  function poly(points,color){
+    ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(points[0][0],points[0][1]);
+    for(let i=1;i<points.length;i++)ctx.lineTo(points[i][0],points[i][1]);
+    ctx.closePath();ctx.fill();
+  }
+
+  function drawTree(t){
+    const p=project(t.x,t.z);if(!p||p.scale<1)return;
+    const w=t.w*p.scale,h=t.h*p.scale,base=p.y,top=base-h;
+    ctx.fillStyle='#071b1a';ctx.fillRect(p.x-w*.09,base-h*.48,w*.18,h*.48);
+    for(let i=0;i<3;i++){
+      const y=top+h*(.12+i*.2),ww=w*(1-i*.17),hh=h*.34;
+      poly([[p.x,y],[p.x-ww/2,y+hh],[p.x+ww/2,y+hh]],`hsl(${t.hue},80%,${18+i*5}%)`);
+      poly([[p.x,y],[p.x,y+hh],[p.x+ww/2,y+hh]],`hsl(${t.hue},75%,${12+i*4}%)`);
+    }
+  }
+
+  function drawResource(r,time){
+    if(r.got)return;
+    const p=project(r.x,r.z,.8+Math.sin(time*2+r.phase)*.15);if(!p||p.scale<1)return;
+    const color=r.kind==='seed'?'#64ffe0':'#ff568d',rad=Math.max(3,p.scale*.18);
+    ctx.save();ctx.shadowColor=color;ctx.shadowBlur=18;ctx.fillStyle=color;
+    ctx.beginPath();ctx.arc(p.x,p.y,rad,0,Math.PI*2);ctx.fill();ctx.restore();
+  }
+
+  function drawAnimal(a,time){
+    const x=a.x+Math.sin(time*.35+a.phase)*1.1,z=a.z+Math.cos(time*.28+a.phase)*1.1;
+    const p=project(x,z,.8);if(!p||p.scale<1)return;
+    const s=Math.max(4,p.scale*.55);ctx.fillStyle=a.color;
+    ctx.beginPath();ctx.ellipse(p.x,p.y,s*1.25,s*.62,0,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.arc(p.x+s,p.y-s*.2,s*.4,0,Math.PI*2);ctx.fill();
+  }
+
+  function drawIkran(time){
+    const x=ikran.mounted?player.x+Math.sin(player.yaw)*1.5:ikran.x+Math.sin(time*.3)*1.5;
+    const z=ikran.mounted?player.z+Math.cos(player.yaw)*1.5:ikran.z+Math.cos(time*.3)*1.5;
+    const p=project(x,z,ikran.mounted?player.y+.4:3+Math.sin(time)*.3);if(!p||p.scale<1)return;
+    const s=Math.max(5,p.scale*.7),flap=Math.sin(time*5)*s*.4;
+    ctx.fillStyle='#14767c';ctx.beginPath();ctx.ellipse(p.x,p.y,s,s*.35,0,0,Math.PI*2);ctx.fill();
+    poly([[p.x,p.y],[p.x-s*1.2,p.y-s-flap],[p.x+s*.2,p.y-s*.1]],'#0c5258');
+    poly([[p.x,p.y],[p.x-s*1.2,p.y+s+flap],[p.x+s*.2,p.y+s*.1]],'#0b414b');
+    ctx.fillStyle='#092e36';ctx.fillRect(p.x-s*1.4,p.y,s*.6,Math.max(2,s*.08));
+  }
+
+  function render(time){
+    const w=innerWidth,h=innerHeight;
+    const sky=ctx.createLinearGradient(0,0,0,h);
+    sky.addColorStop(0,'#041316');sky.addColorStop(.58,'#092326');sky.addColorStop(1,'#071b18');
+    ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
+    ctx.fillStyle='#081d1a';ctx.fillRect(0,h*.53,w,h*.47);
+
+    const objects=[
+      ...trees.map(o=>({type:'tree',o})),
+      ...resources.filter(o=>!o.got).map(o=>({type:'resource',o})),
+      ...animals.map(o=>({type:'animal',o})),
+      {type:'ikran',o:ikran}
+    ];
+    objects.sort((a,b)=>Math.hypot(b.o.x-player.x,b.o.z-player.z)-Math.hypot(a.o.x-player.x,a.o.z-player.z));
+    for(const obj of objects){
+      if(obj.type==='tree')drawTree(obj.o);
+      else if(obj.type==='resource')drawResource(obj.o,time);
+      else if(obj.type==='animal')drawAnimal(obj.o,time);
+      else drawIkran(time);
+    }
+    for(let i=0;i<36;i++){
+      const x=(i*197+time*8)%w,y=(i*83+Math.sin(time+i)*12)%h;
+      ctx.fillStyle=i%3?'#7affd977':'#ff579977';ctx.fillRect(x,y,2,2);
+    }
+  }
+
+  function collect(){
+    let target=null,best=2.8;
+    for(const r of resources){
+      if(r.got)continue;
+      const d=Math.hypot(r.x-player.x,r.z-player.z);
+      if(d<best){best=d;target=r}
+    }
+    if(!target){say('Подойди ближе к ресурсу');return}
+    target.got=true;bag[target.kind]++;
+    if(target.kind==='berry'){health=Math.min(100,health+12);say('Ягоды собраны · здоровье восстановлено')}
+    else say(bag.seed>=3?'Задание выполнено!':'Светящееся семя собрано');
+    hud();
+  }
+
+  function mountIkran(){
+    if(ikran.mounted){ikran.mounted=false;player.y=0;say('Ты спрыгнул с икрана');hud();return}
+    if(Math.hypot(ikran.x-player.x,ikran.z-player.z)>5){say('Подойди ближе к икрану');return}
+    ikran.mounted=true;say('Икран оседлан · пробел вверх, Ctrl вниз');hud();
+  }
+
+  document.getElementById('startBtn').addEventListener('click',()=>{
+    started=true;document.getElementById('start').style.display='none';
+    canvas.requestPointerLock?.();say('Ищи светящиеся ресурсы и икрана');
+  });
+
+  document.addEventListener('pointerlockchange',()=>{
+    if(started&&document.pointerLockElement!==canvas)document.getElementById('start').style.display='grid';
+  });
+
+  document.addEventListener('mousemove',e=>{
+    if(document.pointerLockElement===canvas)player.yaw+=e.movementX*.002;
+  });
+
+  document.addEventListener('keydown',e=>{
+    keys.add(e.code);if(e.code==='Space')e.preventDefault();
+    if(!started)return;
+    if(e.code==='KeyE')collect();
+    if(e.code==='KeyF')mountIkran();
+    if(e.code==='KeyI'){
+      const panel=document.getElementById('inventory');
+      panel.style.display=panel.style.display==='none'?'':'none';
+    }
+  });
+  document.addEventListener('keyup',e=>keys.delete(e.code));
+
+  function update(dt,time){
+    let mx=0,mz=0,c=Math.cos(player.yaw),s=Math.sin(player.yaw);
+    if(keys.has('KeyW')){mx-=s;mz-=c}
+    if(keys.has('KeyS')){mx+=s;mz+=c}
+    if(keys.has('KeyD')){mx+=c;mz-=s}
+    if(keys.has('KeyA')){mx-=c;mz+=s}
+    const moving=mx!==0||mz!==0,sprint=keys.has('ShiftLeft')||keys.has('ShiftRight');
+
+    if(moving){
+      const len=Math.hypot(mx,mz);mx/=len;mz/=len;
+      const speed=ikran.mounted?(sprint?12:7):(sprint&&energy>0?6:4);
+      player.x+=mx*speed*dt;player.z+=mz*speed*dt;
+      if(sprint&&!ikran.mounted)energy=Math.max(0,energy-18*dt);
+    }else energy=Math.min(100,energy+9*dt);
+
+    if(ikran.mounted){
+      if(keys.has('Space'))player.y=Math.min(20,player.y+7*dt);
+      if(keys.has('ControlLeft')||keys.has('ControlRight'))player.y=Math.max(1,player.y-7*dt);
+    }else player.y=0;
+
+    if(messageTime>0){messageTime-=dt;if(messageTime<=0)document.getElementById('msg').textContent=''}
+    hud();render(time);
+  }
+
+  function frame(now){
+    const dt=Math.min((now-last)/1000,.04);last=now;
+    update(dt,now/1000);requestAnimationFrame(frame);
+  }
+
+  hud();say('Нажми «НАЧАТЬ ИГРУ»');requestAnimationFrame(frame);
+})();
+</script>
 </body>
 </html>
