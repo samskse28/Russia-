@@ -4,35 +4,469 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Пандора — мини-игра</title>
-<style>
-@import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&display=swap');
-*{box-sizing:border-box}
-html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#041316;color:#e5fff7;font-family:Rajdhani,sans-serif}
-#game{position:fixed;inset:0}
-canvas{display:block;width:100%;height:100%}
-#hud{position:fixed;inset:0;pointer-events:none}
-.top{position:absolute;top:18px;left:22px;right:22px;display:flex;justify-content:space-between}
-.brand{font-size:22px;font-weight:700;letter-spacing:.2em}
-.brand small{display:block;color:#78f3da;font-size:10px}
-.meters{display:flex;gap:8px}
-.meter,.panel{background:rgba(3,18,22,.86);border:1px solid rgba(120,243,218,.3);padding:8px 11px}
-.meter span,.meter b{display:block}.meter span,.label{color:#78f3da;font-size:10px;letter-spacing:.15em}
-.panel{position:absolute;top:100px;padding:12px 14px}
-.quest{left:22px;width:250px}.inv{right:22px;width:210px}
-.title{margin:8px 0}.bar{height:4px;background:#263d3d}.bar i{display:block;width:0;height:100%;background:#78f3da}
-.small{margin-top:7px;color:#aac6c1;font-size:11px}
-.item{padding:5px 0;border-bottom:1px solid #ffffff18;font-size:13px}.item b{float:right}
-#cross{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:22px sans-serif;text-shadow:0 0 8px #78f3da}
-#msg{position:absolute;top:57%;left:50%;transform:translateX(-50%);text-align:center;text-shadow:0 2px 8px #000}
-.controls{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:5px 12px;width:max-content;max-width:96vw;padding:8px;background:#031013d9;border:1px solid #78f3da33;font-size:10px}
-kbd{padding:1px 5px;border:1px solid #78f3da66;color:#78f3da;background:#071d20;font:inherit}
-#start{position:fixed;z-index:5;inset:0;display:grid;place-items:center;background:#010a0dc9}
-.card{width:min(430px,92vw);padding:32px;border:1px solid #78f3da77;background:#031217;text-align:center}
-.card h1{font-size:42px;margin:12px 0}.card h1 span{color:#78f3da}
-.card p,.card small{color:#c0d8d5}
-button{padding:12px 20px;margin:12px;background:#78f3da;border:0;cursor:pointer;font:700 14px Rajdhani,sans-serif;letter-spacing:.1em}
-@media(max-width:620px){.top{left:9px;right:9px;top:9px}.brand{font-size:16px}.meter{padding:5px;min-width:65px}.panel{top:78px;padding:8px}.quest{left:8px;width:165px}.inv{right:8px;width:155px}.controls{bottom:5px;gap:4px 7px}}
-</style>
+<script>
+(() => {
+  const canvas = document.getElementById('c');
+  const ctx = canvas.getContext('2d');
+  const keys = new Set();
+  const player = { x: 0, z: 7, y: 1.7, yaw: 0 };
+  const bag = { seed: 0, berry: 0 };
+  const trees = [];
+  const resources = [];
+  const animals = [];
+  const ikran = { x: 0, z: -14, mounted: false };
+
+  let started = false;
+  let energy = 100;
+  let health = 100;
+  let messageTime = 0;
+  let lastTime = performance.now();
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    canvas.width = Math.floor(innerWidth * dpr);
+    canvas.height = Math.floor(innerHeight * dpr);
+    canvas.style.width = `${innerWidth}px`;
+    canvas.style.height = `${innerHeight}px`;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  window.addEventListener('resize', resize);
+  resize();
+
+  const random = (min, max) => min + Math.random() * (max - min);
+
+  // Разрежаем лес вокруг места появления.
+  for (let i = 0; i < 85; i++) {
+    const angle = random(0, Math.PI * 2);
+    const radius = random(12, 58);
+    trees.push({
+      x: Math.cos(angle) * radius,
+      z: Math.sin(angle) * radius,
+      height: random(5, 9),
+      width: random(1.2, 2),
+      hue: Math.floor(random(170, 190))
+    });
+  }
+
+  // Ресурсы появляются недалеко от начальной поляны.
+  for (let i = 0; i < 12; i++) {
+    resources.push({
+      kind: 'seed',
+      x: random(-18, 18),
+      z: random(-18, 18),
+      phase: random(0, 7),
+      collected: false
+    });
+  }
+
+  for (let i = 0; i < 9; i++) {
+    resources.push({
+      kind: 'berry',
+      x: random(-18, 18),
+      z: random(-18, 18),
+      phase: random(0, 7),
+      collected: false
+    });
+  }
+
+  for (let i = 0; i < 4; i++) {
+    animals.push({
+      x: random(-18, 18),
+      z: random(-18, 5),
+      phase: random(0, 7),
+      color: ['#9b7955', '#619c83', '#b7a56c', '#765e90'][i]
+    });
+  }
+
+  function showMessage(text) {
+    const element = document.getElementById('msg');
+    if (!element) return;
+    element.textContent = text;
+    messageTime = 2.5;
+  }
+
+  function updateHud() {
+    const setText = (id, value) => {
+      const element = document.getElementById(id);
+      if (element) element.textContent = value;
+    };
+
+    setText('health', Math.round(health));
+    setText('energy', Math.round(energy));
+    setText('seeds', bag.seed);
+    setText('berries', bag.berry);
+    setText('progressText', `Семена: ${bag.seed} / 3`);
+    setText('ikranStatus', ikran.mounted ? 'Оседлан' : 'Свободен');
+
+    const progress = document.getElementById('progress');
+    if (progress) {
+      progress.style.width = `${Math.min(bag.seed / 3, 1) * 100}%`;
+    }
+  }
+
+  function project(x, z, y = 0) {
+    const dx = x - player.x;
+    const dz = z - player.z;
+
+    // Yaw 0 означает взгляд в сторону -Z.
+    // W перемещает именно в направлении взгляда.
+    const cos = Math.cos(player.yaw);
+    const sin = Math.sin(player.yaw);
+    const depth = dx * -sin + dz * -cos;
+    const side = dx * cos - dz * sin;
+
+    if (depth < 0.5) return null;
+
+    const focal = Math.min(innerWidth, innerHeight) * 0.9;
+    const scale = focal / depth;
+
+    return {
+      x: innerWidth / 2 + side * scale,
+      y: innerHeight * 0.52 - (y - player.y) * scale,
+      scale,
+      depth
+    };
+  }
+
+  function drawPolygon(points, color) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(points[0][0], points[0][1]);
+
+    for (let i = 1; i < points.length; i++) {
+      ctx.lineTo(points[i][0], points[i][1]);
+    }
+
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  function drawTree(tree) {
+    const p = project(tree.x, tree.z);
+    if (!p || p.scale < 1) return;
+
+    const width = tree.width * p.scale;
+    const height = tree.height * p.scale;
+    const baseY = p.y;
+    const topY = baseY - height;
+
+    ctx.fillStyle = '#071b1a';
+    ctx.fillRect(
+      p.x - width * 0.09,
+      baseY - height * 0.48,
+      width * 0.18,
+      height * 0.48
+    );
+
+    for (let layer = 0; layer < 3; layer++) {
+      const y = topY + height * (0.12 + layer * 0.2);
+      const layerWidth = width * (1 - layer * 0.17);
+      const layerHeight = height * 0.34;
+
+      drawPolygon([
+        [p.x, y],
+        [p.x - layerWidth / 2, y + layerHeight],
+        [p.x + layerWidth / 2, y + layerHeight]
+      ], `hsl(${tree.hue}, 80%, ${18 + layer * 5}%)`);
+
+      drawPolygon([
+        [p.x, y],
+        [p.x, y + layerHeight],
+        [p.x + layerWidth / 2, y + layerHeight]
+      ], `hsl(${tree.hue}, 75%, ${12 + layer * 4}%)`);
+    }
+  }
+
+  function drawResource(resource, time) {
+    if (resource.collected) return;
+
+    const bob = 0.8 + Math.sin(time * 2 + resource.phase) * 0.15;
+    const p = project(resource.x, resource.z, bob);
+    if (!p || p.scale < 1) return;
+
+    const color = resource.kind === 'seed' ? '#64ffe0' : '#ff568d';
+    const radius = Math.max(3, p.scale * 0.18);
+
+    ctx.save();
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 18;
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawAnimal(animal, time) {
+    const x = animal.x + Math.sin(time * 0.35 + animal.phase) * 1.1;
+    const z = animal.z + Math.cos(time * 0.28 + animal.phase) * 1.1;
+    const p = project(x, z, 0.8);
+    if (!p || p.scale < 1) return;
+
+    const size = Math.max(4, p.scale * 0.55);
+    ctx.fillStyle = animal.color;
+    ctx.beginPath();
+    ctx.ellipse(p.x, p.y, size * 1.25, size * 0.62, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.arc(p.x + size, p.y - size * 0.2, size * 0.4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function drawIkran(time) {
+    const x = ikran.mounted
+      ? player.x + Math.sin(player.yaw) * 1.5
+      : ikran.x + Math.sin(time * 0.3) * 1.5;
+
+    const z = ikran.mounted
+      ? player.z - Math.cos(player.yaw) * 1.5
+      : ikran.z + Math.cos(time * 0.3) * 1.5;
+
+    const y = ikran.mounted ? player.y - 0.4 : 3 + Math.sin(time) * 0.3;
+    const p = project(x, z, y);
+    if (!p || p.scale < 1) return;
+
+    const size = Math.max(5, p.scale * 0.7);
+    const flap = Math.sin(time * 5) * size * 0.4;
+
+    ctx.fillStyle = '#14767c';
+    ctx.beginPath();
+    ctx.ellipse(p.x, p.y, size, size * 0.35, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    drawPolygon([
+      [p.x, p.y],
+      [p.x - size * 1.2, p.y - size - flap],
+      [p.x + size * 0.2, p.y - size * 0.1]
+    ], '#0c5258');
+
+    drawPolygon([
+      [p.x, p.y],
+      [p.x - size * 1.2, p.y + size + flap],
+      [p.x + size * 0.2, p.y + size * 0.1]
+    ], '#0b414b');
+  }
+
+  function render(time) {
+    const width = innerWidth;
+    const height = innerHeight;
+
+    const sky = ctx.createLinearGradient(0, 0, 0, height);
+    sky.addColorStop(0, '#041316');
+    sky.addColorStop(0.58, '#092326');
+    sky.addColorStop(1, '#071b18');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, width, height);
+
+    ctx.fillStyle = '#081d1a';
+    ctx.fillRect(0, height * 0.53, width, height * 0.47);
+
+    const objects = [
+      ...trees.map(item => ({ type: 'tree', item })),
+      ...resources.filter(item => !item.collected).map(item => ({ type: 'resource', item })),
+      ...animals.map(item => ({ type: 'animal', item })),
+      { type: 'ikran', item: ikran }
+    ];
+
+    objects.sort((a, b) => {
+      const da = Math.hypot(a.item.x - player.x, a.item.z - player.z);
+      const db = Math.hypot(b.item.x - player.x, b.item.z - player.z);
+      return db - da;
+    });
+
+    for (const object of objects) {
+      if (object.type === 'tree') drawTree(object.item);
+      if (object.type === 'resource') drawResource(object.item, time);
+      if (object.type === 'animal') drawAnimal(object.item, time);
+      if (object.type === 'ikran') drawIkran(time);
+    }
+
+    for (let i = 0; i < 38; i++) {
+      const x = (i * 197 + time * 8) % width;
+      const y = (i * 83 + Math.sin(time + i) * 12) % height;
+      ctx.fillStyle = i % 3 ? 'rgba(122,255,225,.45)' : 'rgba(255,87,153,.5)';
+      ctx.fillRect(x, y, 2, 2);
+    }
+  }
+
+  function collect() {
+    let target = null;
+    let closest = 2.8;
+
+    for (const resource of resources) {
+      if (resource.collected) continue;
+
+      const distance = Math.hypot(
+        resource.x - player.x,
+        resource.z - player.z
+      );
+
+      if (distance < closest) {
+        target = resource;
+        closest = distance;
+      }
+    }
+
+    if (!target) {
+      showMessage('Подойди ближе к ресурсу');
+      return;
+    }
+
+    target.collected = true;
+    bag[target.kind]++;
+
+    if (target.kind === 'berry') {
+      health = Math.min(100, health + 12);
+      showMessage('Ягоды собраны · здоровье восстановлено');
+    } else {
+      showMessage(bag.seed >= 3 ? 'Задание выполнено!' : 'Светящееся семя собрано');
+    }
+
+    updateHud();
+  }
+
+  function toggleIkran() {
+    if (ikran.mounted) {
+      ikran.mounted = false;
+      player.y = 1.7;
+      showMessage('Ты спрыгнул с икрана');
+      updateHud();
+      return;
+    }
+
+    const distance = Math.hypot(ikran.x - player.x, ikran.z - player.z);
+    if (distance > 5) {
+      showMessage('Подойди ближе к икрану');
+      return;
+    }
+
+    ikran.mounted = true;
+    player.y = 2.2;
+    showMessage('Икран оседлан · пробел вверх, Ctrl вниз');
+    updateHud();
+  }
+
+  document.addEventListener('keydown', event => {
+    keys.add(event.code);
+    if (event.code === 'Space') event.preventDefault();
+
+    if (!started) return;
+    if (event.code === 'KeyE') collect();
+    if (event.code === 'KeyF') toggleIkran();
+
+    if (event.code === 'KeyI') {
+      const panel = document.getElementById('inventory');
+      if (panel) panel.style.display = panel.style.display === 'none' ? '' : 'none';
+    }
+  });
+
+  document.addEventListener('keyup', event => keys.delete(event.code));
+
+  document.addEventListener('mousemove', event => {
+    if (document.pointerLockElement !== canvas) return;
+    player.yaw += event.movementX * 0.002;
+  });
+
+  document.getElementById('startBtn').addEventListener('click', () => {
+    started = true;
+    document.getElementById('start').style.display = 'none';
+    canvas.requestPointerLock?.();
+    showMessage('Иди вперёд клавишей W');
+  });
+
+  document.addEventListener('pointerlockchange', () => {
+    if (started && document.pointerLockElement !== canvas) {
+      document.getElementById('start').style.display = 'grid';
+    }
+  });
+
+  function update(dt, time) {
+    const forwardX = -Math.sin(player.yaw);
+    const forwardZ = -Math.cos(player.yaw);
+    const rightX = Math.cos(player.yaw);
+    const rightZ = -Math.sin(player.yaw);
+
+    let moveX = 0;
+    let moveZ = 0;
+
+    // W — вперёд, S — назад, A/D — в стороны.
+    if (keys.has('KeyW')) { moveX += forwardX; moveZ += forwardZ; }
+    if (keys.has('KeyS')) { moveX -= forwardX; moveZ -= forwardZ; }
+    if (keys.has('KeyD')) { moveX += rightX; moveZ += rightZ; }
+    if (keys.has('KeyA')) { moveX -= rightX; moveZ -= rightZ; }
+
+    const moving = moveX !== 0 || moveZ !== 0;
+    const sprinting = keys.has('ShiftLeft') || keys.has('ShiftRight');
+
+    if (moving) {
+      const length = Math.hypot(moveX, moveZ);
+      moveX /= length;
+      moveZ /= length;
+
+      const speed = ikran.mounted
+        ? (sprinting ? 12 : 7)
+        : (sprinting && energy > 0 ? 6 : 4);
+
+      const nextX = player.x + moveX * speed * dt;
+      const nextZ = player.z + moveZ * speed * dt;
+
+      const blocked = !ikran.mounted && trees.some(tree =>
+        Math.hypot(nextX - tree.x, nextZ - tree.z) < tree.width * 0.65
+      );
+
+      if (!blocked) {
+        player.x = nextX;
+        player.z = nextZ;
+      }
+    }
+
+    if (ikran.mounted) {
+      if (keys.has('Space')) player.y = Math.min(22, player.y + 7 * dt);
+      if (keys.has('ControlLeft') || keys.has('ControlRight')) {
+        player.y = Math.max(1.7, player.y - 7 * dt);
+      }
+    } else {
+      player.y = 1.7;
+    }
+
+    if (sprinting && moving && !ikran.mounted) {
+      energy = Math.max(0, energy - 18 * dt);
+    } else {
+      energy = Math.min(100, energy + 9 * dt);
+    }
+
+    if (messageTime > 0) {
+      messageTime -= dt;
+      if (messageTime <= 0) {
+        document.getElementById('msg').textContent = '';
+      }
+    }
+
+    updateHud();
+    render(time);
+  }
+
+  document.getElementById('startBtn').addEventListener('click', () => {
+    started = true;
+    document.getElementById('start').style.display = 'none';
+    canvas.requestPointerLock?.();
+    showMessage('Иди вперёд клавишей W');
+  });
+
+  function frame(now) {
+    const dt = Math.min((now - lastTime) / 1000, 0.04);
+    lastTime = now;
+    update(dt, now / 1000);
+    requestAnimationFrame(frame);
+  }
+
+  updateHud();
+  showMessage('Нажми «НАЧАТЬ ИГРУ»');
+  requestAnimationFrame(frame);
+})();
+</script>
 </head>
 <body>
 <div id="game"><canvas id="c"></canvas></div>
