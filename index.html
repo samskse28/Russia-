@@ -14,53 +14,54 @@
   </script>
 </head>
 <body>
+  <div id="game"></div>
   <div id="hud">
-    <header>
-      <div class="brand">ПАНДОРА <span>ПОЛЕВОЙ ЖУРНАЛ</span></div>
-      <div class="stats">
-        <div class="stat"><span>ЗДОРОВЬЕ</span><strong id="health">100</strong></div>
-        <div class="stat"><span>ЭНЕРГИЯ</span><strong id="energy">100</strong></div>
+    <header class="topbar">
+      <div class="brand">ПАНДОРА<small>ПОЛЕВОЙ ЖУРНАЛ</small></div>
+      <div class="meters">
+        <div class="meter"><span>ЗДОРОВЬЕ</span><strong id="health">100</strong></div>
+        <div class="meter"><span>ЭНЕРГИЯ</span><strong id="energy">100</strong></div>
       </div>
     </header>
+<section class="panel quest">
+  <div class="eyebrow">ЗАДАНИЕ · 01</div>
+  <div class="quest-title">Исследуйте лес и соберите 3 светящихся семени</div>
+  <div class="progress"><div id="progressBar"></div></div>
+  <div class="small-line" id="progressText">Семена: 0 / 3</div>
+</section>
 
-    <section id="objective">
-      <small>ЗАДАНИЕ · 01</small>
-      <div>Исследуйте лес и соберите <b>3 светящихся семени</b></div>
-      <div class="progress"><div id="progressBar"></div></div>
-      <small id="progressText">Семена: 0 / 3</small>
-    </section>
+<section class="panel inventory" id="inventory">
+  <div class="eyebrow">ИНВЕНТАРЬ</div>
+  <div class="item"><span>✦</span> Светящиеся семена <b id="seedCount">0</b></div>
+  <div class="item"><span>◈</span> Лесные ягоды <b id="berryCount">0</b></div>
+  <div class="item"><span>◉</span> Икран <b id="ikranStatus">Не оседлан</b></div>
+  <div class="small-line">Нажмите <kbd>I</kbd>, чтобы скрыть</div>
+</section>
 
-    <section id="inventory">
-      <div class="panel-title">ИНВЕНТАРЬ</div>
-      <div class="item"><span>✦</span> Светящиеся семена <b id="seedCount">0</b></div>
-      <div class="item"><span>◈</span> Лесные ягоды <b id="berryCount">0</b></div>
-      <div class="hint">Нажмите <kbd>I</kbd>, чтобы скрыть</div>
-    </section>
+<div id="crosshair">+</div>
+<div id="message"></div>
 
-    <div id="crosshair">+</div>
-    <div id="message"></div>
+<div class="controls">
+  <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> движение</span>
+  <span><kbd>МЫШЬ</kbd> обзор</span>
+  <span><kbd>ПРОБЕЛ</kbd> прыжок / вверх</span>
+  <span><kbd>E</kbd> собрать</span>
+  <span><kbd>F</kbd> оседлать</span>
+  <span><kbd>SHIFT</kbd> бег / ускорение</span>
+  <span><kbd>CTRL</kbd> вниз</span>
+  <span><kbd>I</kbd> инвентарь</span>
+</div>
 
-    <div id="help">
-      <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> движение</span>
-      <span><kbd>МЫШЬ</kbd> обзор</span>
-      <span><kbd>ПРОБЕЛ</kbd> прыжок</span>
-      <span><kbd>E</kbd> собрать</span>
-      <span><kbd>SHIFT</kbd> бег</span>
-      <span><kbd>I</kbd> инвентарь</span>
-      <span><kbd>F</kbd> оседлать икрана</span>
-    </div>
   </div>
-
   <div id="startScreen">
     <div class="start-card">
       <div class="eyebrow">ПОЛЕВОЙ ЭКСПЕДИЦИОННЫЙ ЖУРНАЛ</div>
       <h1>Зов <span>Пандоры</span></h1>
-      <p>Исследуйте светящийся лес, находите ресурсы и берегите энергию.</p>
+      <p>Исследуйте ночной лес, собирайте ресурсы, встречайте животных и оседлайте икрана.</p>
       <button id="startButton">НАЧАТЬ ИССЛЕДОВАНИЕ</button>
-      <small>Лучше играть в полноэкранном режиме · WASD + мышь</small>
+      <small>WASD — движение · мышь — обзор · F — оседлать икрана</small>
     </div>
   </div>
-
   <script type="module" src="game.js"></script>
 </body>
 </html>
