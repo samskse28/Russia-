@@ -292,6 +292,7 @@ document.addEventListener('keydown', event => {
     inventoryPanel.style.display = inventoryPanel.style.display === 'none' ? '' : 'none';
   }
   if (event.code === 'KeyE' && started) collectNearest();
+if (event.code === 'KeyF' && started) toggleIkran();
   if (event.code === 'Space' && grounded && started) {
     verticalSpeed = 6.7;
     grounded = false;
