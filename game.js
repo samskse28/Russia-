@@ -27,10 +27,26 @@ ground.position.y = -0.08;
 ground.receiveShadow = true;
 scene.add(ground);
 const materials = {
-trunk: new THREE.MeshStandardMaterial({ color: 0x172b29, roughness: 1, flatShading: true }),
-leafA: new THREE.MeshStandardMaterial({ color: 0x064c4d, roughness: 0.9, flatShading: true }),
-leafB: new THREE.MeshStandardMaterial({ color: 0x087072, roughness: 0.9, flatShading: true }),
-rock: new THREE.MeshStandardMaterial({ color: 0x122d35, roughness: 1, flatShading: true }),
+trunk: new THREE.MeshStandardMaterial({
+color: 0x172b29,
+roughness: 1,
+flatShading: true
+}),
+leafA: new THREE.MeshStandardMaterial({
+color: 0x064c4d,
+roughness: 0.9,
+flatShading: true
+}),
+leafB: new THREE.MeshStandardMaterial({
+color: 0x087072,
+roughness: 0.9,
+flatShading: true
+}),
+rock: new THREE.MeshStandardMaterial({
+color: 0x122d35,
+roughness: 1,
+flatShading: true
+}),
 seed: new THREE.MeshStandardMaterial({
 color: 0x57ffe0,
 emissive: 0x1ac8aa,
@@ -80,26 +96,40 @@ treeColliders.push({ x, z, radius: 0.95 * scale });
 for (let i = 0; i < 105; i++) {
 const angle = Math.random() * Math.PI * 2;
 const radius = 8 + Math.random() * 65;
-addTree(Math.cos(angle) * radius, Math.sin(angle) * radius, 0.75 + Math.random() * 0.7);
+addTree(
+Math.cos(angle) * radius,
+Math.sin(angle) * radius,
+0.75 + Math.random() * 0.7
+);
 }
 for (let i = 0; i < 36; i++) {
 const rock = new THREE.Mesh(
 new THREE.DodecahedronGeometry(0.35 + Math.random() * 0.65, 0),
 materials.rock
 );
-rock.position.set((Math.random() - 0.5) * 100, 0.12, (Math.random() - 0.5) * 100);
+rock.position.set(
+(Math.random() - 0.5) * 100,
+0.12,
+(Math.random() - 0.5) * 100
+);
 rock.rotation.set(Math.random(), Math.random(), Math.random());
 scene.add(rock);
 }
 function addResource(kind, x, z) {
 const isSeed = kind === 'seed';
 const mesh = new THREE.Mesh(
-isSeed ? new THREE.OctahedronGeometry(0.32, 0) : new THREE.IcosahedronGeometry(0.28, 0),
+isSeed
+? new THREE.OctahedronGeometry(0.32, 0)
+: new THREE.IcosahedronGeometry(0.28, 0),
 isSeed ? materials.seed : materials.berry
 );
 mesh.position.set(x, 0.75, z);
 scene.add(mesh);
-const light = new THREE.PointLight(isSeed ? 0x50ffe0 : 0xff427e, isSeed ? 2 : 1.1, 4);
+const light = new THREE.PointLight(
+isSeed ? 0x50ffe0 : 0xff427e,
+isSeed ? 2 : 1.1,
+4
+);
 light.position.copy(mesh.position);
 scene.add(light);
 resources.push({
@@ -111,8 +141,15 @@ phase: Math.random() * 6
 }
 function addAnimal(x, z, color) {
 const animal = new THREE.Group();
-const bodyMat = new THREE.MeshStandardMaterial({ color, flatShading: true, roughness: 0.85 });
-const legMat = new THREE.MeshStandardMaterial({ color: 0x192a29, flatShading: true });
+const bodyMat = new THREE.MeshStandardMaterial({
+color,
+flatShading: true,
+roughness: 0.85
+});
+const legMat = new THREE.MeshStandardMaterial({
+color: 0x192a29,
+flatShading: true
+});
 const body = new THREE.Mesh(new THREE.IcosahedronGeometry(0.62, 0), bodyMat);
 body.scale.set(1.25, 0.72, 0.72);
 body.position.y = 0.95;
@@ -122,7 +159,10 @@ head.position.set(0.78, 1.18, 0);
 animal.add(head);
 for (const side of [-1, 1]) {
 for (const front of [-1, 1]) {
-const leg = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.62, 0.13), legMat);
+const leg = new THREE.Mesh(
+new THREE.BoxGeometry(0.13, 0.62, 0.13),
+legMat
+);
 leg.position.set(front * 0.38, 0.38, side * 0.28);
 animal.add(leg);
 }
@@ -169,17 +209,37 @@ for (const side of [-1, 1]) {
 const wing = new THREE.Group();
 wing.position.set(0, 0.95, side * 0.28);
 const points = side > 0
-  ? [0, 0, 0, 1.1, 0.08, 2.3, -0.45, 0, 1.05, -0.45, 0, 1.05, -1.05, -0.05, 2.65]
-  : [0, 0, 0, 1.1, 0.08, -2.3, -0.45, 0, -1.05, -0.45, 0, -1.05, -1.05, -0.05, -2.65];
+  ? [
+      0, 0, 0,
+      1.1, 0.08, 2.3,
+      -0.45, 0, 1.05,
+      -0.45, 0, 1.05,
+      -1.05, -0.05, 2.65,
+      1.1, 0.08, 2.3
+    ]
+  : [
+      0, 0, 0,
+      1.1, 0.08, -2.3,
+      -0.45, 0, -1.05,
+      -0.45, 0, -1.05,
+      -1.05, -0.05, -2.65,
+      1.1, 0.08, -2.3
+    ];
 
 const geometry = new THREE.BufferGeometry();
-geometry.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
+geometry.setAttribute(
+  'position',
+  new THREE.Float32BufferAttribute(points, 3)
+);
 geometry.computeVertexNormals();
 
 const membrane = new THREE.Mesh(geometry, bodyMat);
 wing.add(membrane);
 
-const bone = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 2.45), darkMat);
+const bone = new THREE.Mesh(
+  new THREE.BoxGeometry(0.1, 0.1, 2.45),
+  darkMat
+);
 bone.position.z = side * 1.15;
 wing.add(bone);
 
@@ -200,10 +260,18 @@ addAnimal(12, -16, 0x538574);
 addAnimal(17, 9, 0xa39a5a);
 addIkran(0, 3, -18);
 for (let i = 0; i < 13; i++) {
-addResource('seed', (Math.random() - 0.5) * 62, (Math.random() - 0.5) * 62);
+addResource(
+'seed',
+(Math.random() - 0.5) * 62,
+(Math.random() - 0.5) * 62
+);
 }
 for (let i = 0; i < 10; i++) {
-addResource('berry', (Math.random() - 0.5) * 54, (Math.random() - 0.5) * 54);
+addResource(
+'berry',
+(Math.random() - 0.5) * 54,
+(Math.random() - 0.5) * 54
+);
 }
 const spores = new THREE.Group();
 for (let i = 0; i < 280; i++) {
@@ -243,10 +311,12 @@ document.querySelector('#health').textContent = Math.round(health);
 document.querySelector('#energy').textContent = Math.round(energy);
 document.querySelector('#seedCount').textContent = inventory.seed;
 document.querySelector('#berryCount').textContent = inventory.berry;
-document.querySelector('#progressText').textContent = Семена: ${inventory.seed} / 3;
+document.querySelector('#progressText').textContent =
+Семена: ${inventory.seed} / 3;
 document.querySelector('#progressBar').style.width =
 ${Math.min(inventory.seed / 3, 1) * 100}%;
-document.querySelector('#ikranStatus').textContent = mounted ? 'Оседлан' : 'Не оседлан';
+document.querySelector('#ikranStatus').textContent =
+mounted ? 'Оседлан' : 'Не оседлан';
 }
 function collectNearest() {
 let nearest = null;
@@ -364,6 +434,7 @@ if (mounted) {
   const speed = sprinting && energy > 1 ? 8.5 : 5;
   const nextX = camera.position.x + direction.x * speed * dt;
   const nextZ = camera.position.z + direction.z * speed * dt;
+
   const blocked = treeColliders.some(tree =>
     Math.hypot(nextX - tree.x, nextZ - tree.z) < tree.radius
   );
@@ -409,7 +480,8 @@ camera.position.y = THREE.MathUtils.lerp(camera.position.y, 1.7, 0.12);
 for (const resource of resources) {
 if (!resource.mesh.visible) continue;
 resource.mesh.rotation.y += dt * 0.7;
-resource.mesh.position.y = 0.75 + Math.sin(time * 2 + resource.phase) * 0.12;
+resource.mesh.position.y =
+  0.75 + Math.sin(time * 2 + resource.phase) * 0.12;
 resource.light.position.y = resource.mesh.position.y;
 
 }
@@ -418,7 +490,8 @@ animal.mesh.position.x =
 animal.origin.x + Math.sin(time * animal.speed + animal.phase) * 1.5;
 animal.mesh.position.z =
 animal.origin.z + Math.cos(time * animal.speed * 0.7 + animal.phase) * 1.5;
-animal.mesh.rotation.y = Math.sin(time * animal.speed + animal.phase) * 0.5;
+animal.mesh.rotation.y =
+Math.sin(time * animal.speed + animal.phase) * 0.5;
 }
 if (ikran && !mounted) {
 ikran.position.x = Math.sin(time * 0.3) * 2;
